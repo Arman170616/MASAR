@@ -109,10 +109,11 @@ class ParticipantSerializer(serializers.ModelSerializer):
 
 class ExtractionSerializer(serializers.ModelSerializer):
     skill_name = serializers.CharField(source="skill.name_en", default=None, read_only=True)
+    skill_name_ar = serializers.CharField(source="skill.name_ar", default=None, read_only=True)
 
     class Meta:
         model = Extraction
-        fields = ["id", "skill", "skill_name", "raw_name", "evidence_text", "confidence", "match_method", "model_version"]
+        fields = ["id", "skill", "skill_name", "skill_name_ar", "raw_name", "evidence_text", "confidence", "match_method", "model_version"]
 
 
 class MatchSerializer(serializers.ModelSerializer):

@@ -62,7 +62,7 @@ WSGI_APPLICATION = "masar.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": os.getenv("DJANGO_DB_PATH", str(BASE_DIR / "db.sqlite3")),
         # Background pipeline threads write concurrently with web requests.
         "OPTIONS": {"timeout": 30},
     }
@@ -86,7 +86,7 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Uploaded CVs are stored encrypted here. Never serve this folder publicly.
-PRIVATE_MEDIA_ROOT = BASE_DIR / "media" / "private"
+PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "media" / "private")))
 FILE_ENCRYPTION_KEY = os.getenv("FILE_ENCRYPTION_KEY", "")
 MAX_UPLOAD_MB = 10
 DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_MB * 1024 * 1024
@@ -105,7 +105,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "600/min", "login": "10/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "600/min", "login": os.getenv("LOGIN_RATE", "10/min")},
 }
 
 # Claude API

@@ -3,12 +3,15 @@
 import { Fragment, useState } from "react";
 import { Alert, Button, Card, inputCls } from "@/components/ui";
 import { api, type Skill } from "@/lib/api";
-import { PageTitle, td, th, useApi } from "@/lib/admin";
+import { PageTitle, td, th, useApi, useTr } from "@/lib/admin";
+import { pick, useI18n } from "@/lib/i18n";
 
 type Draft = Omit<Skill, "id" | "synonyms"> & { id?: number; synonyms: string };
 const EMPTY: Draft = { name_en: "", name_ar: "", synonyms: "", category: "" };
 
 export default function Skills() {
+  const tr = useTr();
+  const { lang } = useI18n();
   const [q, setQ] = useState("");
   const skills = useApi<Skill[]>(`/admin/skills/${q ? `?q=${encodeURIComponent(q)}` : ""}`);
   const [edit, setEdit] = useState<Draft | null>(null);
@@ -16,7 +19,7 @@ export default function Skills() {
 
   async function save() {
     if (!edit) return;
-    const body = { ...edit, synonyms: edit.synonyms.split(",").map((s) => s.trim()).filter(Boolean) };
+    const body = { ...edit, synonyms: edit.synonyms.split(/[,،]/).map((s) => s.trim()).filter(Boolean) };
     try {
       if (edit.id) await api(`/admin/skills/${edit.id}/`, { method: "PUT", body });
       else await api("/admin/skills/", { body });
@@ -29,7 +32,7 @@ export default function Skills() {
   }
 
   async function remove(s: Skill) {
-    if (!confirm(`Delete skill "${s.name_en}"? It will also be removed from job profiles.`)) return;
+    if (!confirm(tr("Delete skill “{name}”? It will also be removed from job profiles.", { name: pick(lang, s.name_en, s.name_ar) }))) return;
     try {
       await api(`/admin/skills/${s.id}/`, { method: "DELETE" });
       skills.reload();
@@ -41,23 +44,23 @@ export default function Skills() {
   const row = (d: Draft, set: (d: Draft) => void) => (
     <tr className="bg-brand-soft">
       <td className={td}>
-        <input className={inputCls} placeholder="English name" value={d.name_en} onChange={(e) => set({ ...d, name_en: e.target.value })} />
+        <input className={inputCls} dir="ltr" placeholder={tr("English name")} value={d.name_en} onChange={(e) => set({ ...d, name_en: e.target.value })} />
       </td>
       <td className={td}>
         <input className={inputCls} dir="rtl" placeholder="الاسم بالعربية" value={d.name_ar} onChange={(e) => set({ ...d, name_ar: e.target.value })} />
       </td>
       <td className={td}>
-        <input className={inputCls} placeholder="comma, separated" value={d.synonyms} onChange={(e) => set({ ...d, synonyms: e.target.value })} />
+        <input className={inputCls} placeholder={tr("comma, separated")} value={d.synonyms} onChange={(e) => set({ ...d, synonyms: e.target.value })} />
       </td>
       <td className={td}>
         <input className={inputCls} value={d.category} onChange={(e) => set({ ...d, category: e.target.value })} />
       </td>
       <td className={`${td} whitespace-nowrap`}>
         <Button className="px-3 py-1" onClick={save} disabled={!d.name_en}>
-          Save
+          {tr("Save")}
         </Button>{" "}
         <Button variant="ghost" className="px-2 py-1" onClick={() => setEdit(null)}>
-          Cancel
+          {tr("Cancel")}
         </Button>
       </td>
     </tr>
@@ -65,11 +68,13 @@ export default function Skills() {
 
   return (
     <>
-      <PageTitle title={`Skill taxonomy (${skills.data?.length ?? 0})`}>
-        <input className={`${inputCls} w-64`} placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <Button onClick={() => setEdit({ ...EMPTY })}>+ New skill</Button>
+      <PageTitle title={tr("Skill taxonomy ({n})", { n: skills.data?.length ?? 0 })}>
+        <input className={`${inputCls} w-64`} placeholder={tr("Search…")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <Button onClick={() => setEdit({ ...EMPTY })}>{tr("+ New skill")}</Button>
       </PageTitle>
-      <p className="text-sm text-muted">Target: about 300 skills with Arabic and English names and synonyms. Synonyms drive the exact-match step of normalisation.</p>
+      <p className="text-sm text-muted">
+        {tr("Target: about 300 skills with Arabic and English names and synonyms. Synonyms drive the exact-match step of normalisation.")}
+      </p>
       {msg && <Alert>{msg}</Alert>}
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-sm">
@@ -77,7 +82,7 @@ export default function Skills() {
             <tr>
               {["English", "Arabic", "Synonyms", "Category", ""].map((h) => (
                 <th key={h} className={th}>
-                  {h}
+                  {h && tr(h)}
                 </th>
               ))}
             </tr>
@@ -89,18 +94,22 @@ export default function Skills() {
                 <Fragment key={s.id}>{row(edit, setEdit)}</Fragment>
               ) : (
                 <tr key={s.id}>
-                  <td className={`${td} font-medium`}>{s.name_en}</td>
+                  <td className={`${td} font-medium`} dir="ltr">
+                    {s.name_en}
+                  </td>
                   <td className={td} dir="rtl">
                     {s.name_ar}
                   </td>
-                  <td className={`${td} text-xs text-muted`}>{s.synonyms.join(", ")}</td>
-                  <td className={td}>{s.category}</td>
+                  <td className={`${td} text-xs text-muted`} style={{ unicodeBidi: "plaintext" }}>
+                    {s.synonyms.join(", ")}
+                  </td>
+                  <td className={td}>{tr(s.category)}</td>
                   <td className={`${td} whitespace-nowrap`}>
                     <Button variant="ghost" className="px-2 py-1" onClick={() => setEdit({ ...s, synonyms: s.synonyms.join(", ") })}>
-                      Edit
+                      {tr("Edit")}
                     </Button>
                     <Button variant="ghost" className="px-2 py-1 text-red-700" onClick={() => remove(s)}>
-                      Delete
+                      {tr("Delete")}
                     </Button>
                   </td>
                 </tr>

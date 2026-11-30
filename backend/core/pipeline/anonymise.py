@@ -24,7 +24,7 @@ ID_LABEL = re.compile(
     re.I,
 )
 DOB = re.compile(
-    r"((?:date\s*of\s*birth|d\.?o\.?b\.?|birth\s*date|تاريخ\s*الميلاد|تاريخ\s*الولادة)\s*[:\-]?\s*)[^\n]{4,30}",
+    r"((?<![A-Za-z])(?:date\s*of\s*birth|d\.?o\.?b\b\.?|birth\s*date|تاريخ\s*الميلاد|تاريخ\s*الولادة)\s*[:\-]?\s*)[^\n]{4,30}",
     re.I,
 )
 ADDRESS = re.compile(

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Alert, Badge, Button, Card, Field, inputCls } from "@/components/ui";
 import { api } from "@/lib/api";
-import { fmtDate, PageTitle, td, th, useApi } from "@/lib/admin";
+import { fmtDate, PageTitle, td, th, useApi, useTr } from "@/lib/admin";
+import { useI18n } from "@/lib/i18n";
 
 type Participant = {
   id: number;
@@ -22,13 +23,15 @@ type Participant = {
 const toLocalInput = (s: string | null) => (s ? new Date(s).toISOString().slice(0, 16) : "");
 
 export default function Participants() {
+  const tr = useTr();
+  const { lang } = useI18n();
   const [group, setGroup] = useState("");
   const list = useApi<Participant[]>(`/admin/participants/${group ? `?group=${group}` : ""}`);
   const [count, setCount] = useState(10);
   const [newGroup, setNewGroup] = useState<"A" | "B">("A");
   const [release, setRelease] = useState("");
   const [codes, setCodes] = useState<string[]>([]);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [relGroup, setRelGroup] = useState<"A" | "B">("B");
   const [relDate, setRelDate] = useState("");
 
@@ -40,7 +43,7 @@ export default function Participants() {
       setCodes(r.codes);
       list.reload();
     } catch (e) {
-      setMsg((e as Error).message);
+      setMsg({ kind: "error", text: (e as Error).message });
     }
   }
 
@@ -49,10 +52,10 @@ export default function Participants() {
       const r = await api<{ updated: number }>("/admin/participants/set-release/", {
         body: { group: relGroup, report_release_at: new Date(relDate).toISOString() },
       });
-      setMsg(`Release date set for ${r.updated} participants in group ${relGroup}.`);
+      setMsg({ kind: "success", text: tr("Release date set for {n} participants in group {g}.", { n: r.updated, g: relGroup }) });
       list.reload();
     } catch (e) {
-      setMsg((e as Error).message);
+      setMsg({ kind: "error", text: (e as Error).message });
     }
   }
 
@@ -62,80 +65,81 @@ export default function Participants() {
   }
 
   async function remove(p: Participant) {
-    if (!confirm(`Delete participant ${p.code} and all their data? This cannot be undone.`)) return;
+    if (!confirm(tr("Delete participant {code} and all their data? This cannot be undone.", { code: p.code }))) return;
     await api(`/admin/participants/${p.id}/`, { method: "DELETE" });
     list.reload();
   }
 
   return (
     <>
-      <PageTitle title="Participants" />
-      {(list.error || msg) && <Alert kind={msg.startsWith("Release") ? "success" : "error"}>{list.error || msg}</Alert>}
+      <PageTitle title={tr("Participants")} />
+      {list.error && <Alert>{list.error}</Alert>}
+      {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-3">
-          <h2 className="font-semibold">Create invite codes</h2>
+          <h2 className="font-semibold">{tr("Create invite codes")}</h2>
           <div className="grid grid-cols-3 gap-3">
-            <Field label="How many">
+            <Field label={tr("How many")}>
               <input type="number" min={1} max={500} className={inputCls} value={count} onChange={(e) => setCount(Number(e.target.value))} />
             </Field>
-            <Field label="Group">
+            <Field label={tr("Group")}>
               <select className={inputCls} value={newGroup} onChange={(e) => setNewGroup(e.target.value as "A" | "B")}>
-                <option value="A">A (immediate)</option>
-                <option value="B">B (delayed)</option>
+                <option value="A">{tr("A (immediate)")}</option>
+                <option value="B">{tr("B (delayed)")}</option>
               </select>
             </Field>
-            <Field label="Report release (B)">
+            <Field label={tr("Report release (B)")}>
               <input type="datetime-local" className={inputCls} value={release} onChange={(e) => setRelease(e.target.value)} />
             </Field>
           </div>
-          <Button onClick={bulk}>Create codes</Button>
+          <Button onClick={bulk}>{tr("Create codes")}</Button>
           {codes.length > 0 && (
             <div className="space-y-2">
               <p className="text-sm text-muted">
-                New codes. Copy them to the offline code-to-name list kept by Research Assistant 1; names are never entered here.
+                {tr("New codes. Copy them to the offline code-to-name list kept by Research Assistant 1; names are never entered here.")}
               </p>
-              <textarea readOnly className={`${inputCls} h-32 font-mono`} value={codes.join("\n")} />
+              <textarea readOnly dir="ltr" className={`${inputCls} h-32 font-mono`} value={codes.join("\n")} />
             </div>
           )}
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-semibold">Report release date for a whole group</h2>
-          <p className="text-sm text-muted">Group B sees “Your report will be available on [date]” until this date.</p>
+          <h2 className="font-semibold">{tr("Report release date for a whole group")}</h2>
+          <p className="text-sm text-muted">{tr("Group B sees “Your report will be available on [date]” until this date.")}</p>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Group">
+            <Field label={tr("Group")}>
               <select className={inputCls} value={relGroup} onChange={(e) => setRelGroup(e.target.value as "A" | "B")}>
                 <option>A</option>
                 <option>B</option>
               </select>
             </Field>
-            <Field label="Release date">
+            <Field label={tr("Release date")}>
               <input type="datetime-local" className={inputCls} value={relDate} onChange={(e) => setRelDate(e.target.value)} />
             </Field>
           </div>
           <Button variant="secondary" disabled={!relDate} onClick={setGroupRelease}>
-            Apply to group {relGroup}
+            {tr("Apply to group {g}", { g: relGroup })}
           </Button>
         </Card>
       </div>
 
       <Card className="overflow-x-auto p-0">
         <div className="flex items-center gap-2 p-3">
-          <span className="text-sm text-muted">Filter:</span>
+          <span className="text-sm text-muted">{tr("Filter:")}</span>
           {["", "A", "B"].map((g) => (
             <Button key={g} variant={group === g ? "primary" : "secondary"} className="px-3 py-1" onClick={() => setGroup(g)}>
-              {g || "All"}
+              {g || tr("All")}
             </Button>
           ))}
-          <span className="ms-auto text-sm text-muted">{list.data?.length ?? 0} participants</span>
+          <span className="ms-auto text-sm text-muted">{tr("{n} participants", { n: list.data?.length ?? 0 })}</span>
         </div>
         <table className="w-full text-sm">
           <thead className="border-y border-line bg-canvas">
             <tr>
               {["Code", "Group", "Consent", "Release date", "Profile", "CV", ""].map((h) => (
                 <th key={h} className={th}>
-                  {h}
+                  {h && tr(h)}
                 </th>
               ))}
             </tr>
@@ -143,14 +147,16 @@ export default function Participants() {
           <tbody className="divide-y divide-line">
             {list.data?.map((p) => (
               <tr key={p.id}>
-                <td className={`${td} font-mono`}>{p.code}</td>
+                <td className={`${td} font-mono`} dir="ltr">
+                  {p.code}
+                </td>
                 <td className={td}>
                   <select className="rounded border border-line px-1" value={p.group} onChange={(e) => update(p, { group: e.target.value as "A" | "B" })}>
                     <option>A</option>
                     <option>B</option>
                   </select>
                 </td>
-                <td className={td}>{p.consent_at ? fmtDate(p.consent_at) : <Badge>no</Badge>}</td>
+                <td className={td}>{p.consent_at ? fmtDate(p.consent_at, lang) : <Badge>{tr("no")}</Badge>}</td>
                 <td className={td}>
                   <input
                     type="datetime-local"
@@ -159,11 +165,11 @@ export default function Participants() {
                     onBlur={(e) => e.target.value && update(p, { report_release_at: new Date(e.target.value).toISOString() })}
                   />
                 </td>
-                <td className={`${td} text-xs text-muted`}>{[p.gender, p.field, p.qualification].filter(Boolean).join(" · ") || "—"}</td>
+                <td className={`${td} text-xs text-muted`}>{[p.gender, p.field, p.qualification].filter(Boolean).map((x) => tr(x)).join(" · ") || "—"}</td>
                 <td className={td}>
                   {p.cv_status ? (
                     <a href={`/admin/cvs/${p.cv_id}`}>
-                      <Badge tone={p.cv_status === "done" ? "green" : p.cv_status === "error" ? "red" : "amber"}>{p.cv_status}</Badge>
+                      <Badge tone={p.cv_status === "done" ? "green" : p.cv_status === "error" ? "red" : "amber"}>{tr(p.cv_status)}</Badge>
                     </a>
                   ) : (
                     "—"
@@ -171,7 +177,7 @@ export default function Participants() {
                 </td>
                 <td className={td}>
                   <Button variant="ghost" className="px-2 py-1 text-red-700" onClick={() => remove(p)}>
-                    Delete
+                    {tr("Delete")}
                   </Button>
                 </td>
               </tr>

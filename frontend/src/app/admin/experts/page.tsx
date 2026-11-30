@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Alert, Badge, Button, Card, Field, inputCls } from "@/components/ui";
 import { api } from "@/lib/api";
-import { fmtDate, PageTitle, td, th, useApi } from "@/lib/admin";
+import { fmtDate, PageTitle, td, th, useApi, useTr } from "@/lib/admin";
+import { useI18n } from "@/lib/i18n";
 
 type Expert = { id: number; username: string; is_active: boolean; open_assignments: number };
 type Assignment = { id: number; expert: number; expert_username: string; cv: number; participant_code: string; round: number; completed_at: string | null };
@@ -20,6 +21,8 @@ type Disagreement = {
 };
 
 export default function Experts() {
+  const tr = useTr();
+  const { lang } = useI18n();
   const experts = useApi<Expert[]>("/admin/experts/");
   const assignments = useApi<Assignment[]>("/admin/assignments/");
   const cvs = useApi<CV[]>("/admin/cvs/?status=done");
@@ -50,27 +53,36 @@ export default function Experts() {
 
   return (
     <>
-      <PageTitle title="Experts & blind audit" />
+      <PageTitle title={tr("Experts & blind audit")} />
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-3">
-          <h2 className="font-semibold">Experts ({experts.data?.length ?? 0})</h2>
+          <h2 className="font-semibold">{tr("Experts ({n})", { n: experts.data?.length ?? 0 })}</h2>
           <ul className="divide-y divide-line text-sm">
             {experts.data?.map((e) => (
               <li key={e.id} className="flex items-center gap-2 py-2">
-                <span className="font-medium">{e.username}</span>
-                <span className="text-muted">{e.open_assignments} open</span>
-                {!e.is_active && <Badge tone="red">inactive</Badge>}
+                <span className="font-medium" dir="ltr">
+                  {e.username}
+                </span>
+                <span className="text-muted">{tr("{n} open", { n: e.open_assignments })}</span>
+                {!e.is_active && <Badge tone="red">{tr("inactive")}</Badge>}
               </li>
             ))}
           </ul>
           <div className="grid grid-cols-2 gap-2">
-            <input className={inputCls} placeholder="username" value={newExpert.username} onChange={(e) => setNewExpert({ ...newExpert, username: e.target.value })} />
             <input
               className={inputCls}
+              dir="ltr"
+              placeholder={tr("username")}
+              value={newExpert.username}
+              onChange={(e) => setNewExpert({ ...newExpert, username: e.target.value })}
+            />
+            <input
+              className={inputCls}
+              dir="ltr"
               type="password"
-              placeholder="password (10+ chars)"
+              placeholder={tr("password (10+ chars)")}
               value={newExpert.password}
               onChange={(e) => setNewExpert({ ...newExpert, password: e.target.value })}
             />
@@ -82,19 +94,19 @@ export default function Experts() {
               run(async () => {
                 await api("/admin/experts/", { body: newExpert });
                 setNewExpert({ username: "", password: "" });
-              }, "Expert account created.")
+              }, tr("Expert account created."))
             }
           >
-            Add expert
+            {tr("Add expert")}
           </Button>
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-semibold">Assign CVs for blind rating (round 1)</h2>
-          <p className="text-sm text-muted">Each CV should be rated by two experts independently. Experts only see the anonymised CV text.</p>
-          <Field label="Expert">
+          <h2 className="font-semibold">{tr("Assign CVs for blind rating (round 1)")}</h2>
+          <p className="text-sm text-muted">{tr("Each CV should be rated by two experts independently. Experts only see the anonymised CV text.")}</p>
+          <Field label={tr("Expert")}>
             <select className={inputCls} value={assign.expert} onChange={(e) => setAssign({ ...assign, expert: e.target.value })}>
-              <option value="">Choose…</option>
+              <option value="">{tr("Choose…")}</option>
               {experts.data?.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.username}
@@ -108,16 +120,16 @@ export default function Experts() {
                 <input
                   type="checkbox"
                   checked={assign.cvIds.includes(c.id)}
-                  onChange={(e) =>
-                    setAssign({ ...assign, cvIds: e.target.checked ? [...assign.cvIds, c.id] : assign.cvIds.filter((x) => x !== c.id) })
-                  }
+                  onChange={(e) => setAssign({ ...assign, cvIds: e.target.checked ? [...assign.cvIds, c.id] : assign.cvIds.filter((x) => x !== c.id) })}
                 />
-                <span className="font-mono">{c.participant_code}</span>
-                <span className="text-muted">group {c.group}</span>
-                <Badge tone={(perCv.get(c.id) ?? 0) >= 2 ? "green" : "slate"}>{perCv.get(c.id) ?? 0} experts</Badge>
+                <span className="font-mono" dir="ltr">
+                  {c.participant_code}
+                </span>
+                <span className="text-muted">{tr("group {g}", { g: c.group })}</span>
+                <Badge tone={(perCv.get(c.id) ?? 0) >= 2 ? "green" : "slate"}>{tr("{n} experts", { n: perCv.get(c.id) ?? 0 })}</Badge>
               </label>
             ))}
-            {cvs.data?.length === 0 && <p className="text-muted">No processed CVs yet.</p>}
+            {cvs.data?.length === 0 && <p className="text-muted">{tr("No processed CVs yet.")}</p>}
           </div>
           <Button
             disabled={!assign.expert || !assign.cvIds.length}
@@ -125,32 +137,34 @@ export default function Experts() {
               run(async () => {
                 await api("/admin/assignments/", { body: { expert: Number(assign.expert), cv_ids: assign.cvIds, round: 1 } });
                 setAssign({ ...assign, cvIds: [] });
-              }, "Assigned.")
+              }, tr("Assigned."))
             }
           >
-            Assign {assign.cvIds.length || ""} CVs
+            {tr("Assign {n} CVs", { n: assign.cvIds.length || "" })}
           </Button>
         </Card>
       </div>
 
       <Card className="space-y-3">
-        <h2 className="font-semibold">Disagreements (rating gap ≥ {dis.data?.threshold})</h2>
-        <p className="text-sm text-muted">Assign a third expert to adjudicate. The adjudicator sees both round-1 ratings, still without any AI output.</p>
-        {dis.data?.items.length === 0 && <p className="text-sm text-muted">No disagreements.</p>}
+        <h2 className="font-semibold">{tr("Disagreements (rating gap ≥ {n})", { n: dis.data?.threshold ?? 2 })}</h2>
+        <p className="text-sm text-muted">{tr("Assign a third expert to adjudicate. The adjudicator sees both round-1 ratings, still without any AI output.")}</p>
+        {dis.data?.items.length === 0 && <p className="text-sm text-muted">{tr("No disagreements.")}</p>}
         {dis.data?.items.map((d) => (
           <div key={`${d.cv_id}-${d.job_id}`} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3 text-sm">
-            <span className="font-mono">{d.participant_code}</span>
+            <span className="font-mono" dir="ltr">
+              {d.participant_code}
+            </span>
             <span>{d.job_title}</span>
             <span className="text-muted">{d.ratings.map((r) => `${r.expert}: ${r.match_rating}`).join(" · ")}</span>
-            <Badge>skill agreement {Math.round(d.skill_agreement * 100)}%</Badge>
+            <Badge>{tr("skill agreement {n}%", { n: Math.round(d.skill_agreement * 100) })}</Badge>
             {d.adjudicated ? (
-              <Badge tone="green">adjudicated</Badge>
+              <Badge tone="green">{tr("adjudicated")}</Badge>
             ) : d.adjudication_assigned ? (
-              <Badge tone="amber">adjudicator assigned</Badge>
+              <Badge tone="amber">{tr("adjudicator assigned")}</Badge>
             ) : (
               <span className="ms-auto flex gap-2">
                 <select className="rounded border border-line px-2 py-1" value={adjExpert[d.cv_id] ?? ""} onChange={(e) => setAdjExpert({ ...adjExpert, [d.cv_id]: e.target.value })}>
-                  <option value="">Third expert…</option>
+                  <option value="">{tr("Third expert…")}</option>
                   {experts.data
                     ?.filter((e) => !d.ratings.some((r) => r.expert === e.username))
                     .map((e) => (
@@ -162,9 +176,11 @@ export default function Experts() {
                 <Button
                   className="px-3 py-1"
                   disabled={!adjExpert[d.cv_id]}
-                  onClick={() => run(() => api("/admin/assignments/", { body: { expert: Number(adjExpert[d.cv_id]), cv_ids: [d.cv_id], round: 2 } }), "Adjudicator assigned.")}
+                  onClick={() =>
+                    run(() => api("/admin/assignments/", { body: { expert: Number(adjExpert[d.cv_id]), cv_ids: [d.cv_id], round: 2 } }), tr("Adjudicator assigned."))
+                  }
                 >
-                  Assign
+                  {tr("Assign")}
                 </Button>
               </span>
             )}
@@ -173,13 +189,13 @@ export default function Experts() {
       </Card>
 
       <Card className="overflow-x-auto p-0">
-        <h2 className="p-4 font-semibold">All assignments</h2>
+        <h2 className="p-4 font-semibold">{tr("All assignments")}</h2>
         <table className="w-full text-sm">
           <thead className="border-y border-line bg-canvas">
             <tr>
               {["Expert", "Participant", "Round", "Completed", ""].map((h) => (
                 <th key={h} className={th}>
-                  {h}
+                  {h && tr(h)}
                 </th>
               ))}
             </tr>
@@ -187,14 +203,18 @@ export default function Experts() {
           <tbody className="divide-y divide-line">
             {assignments.data?.map((a) => (
               <tr key={a.id}>
-                <td className={td}>{a.expert_username}</td>
-                <td className={`${td} font-mono`}>{a.participant_code}</td>
-                <td className={td}>{a.round === 2 ? <Badge tone="amber">adjudication</Badge> : "1"}</td>
-                <td className={td}>{a.completed_at ? fmtDate(a.completed_at) : <Badge>open</Badge>}</td>
+                <td className={td} dir="ltr">
+                  {a.expert_username}
+                </td>
+                <td className={`${td} font-mono`} dir="ltr">
+                  {a.participant_code}
+                </td>
+                <td className={td}>{a.round === 2 ? <Badge tone="amber">{tr("adjudication")}</Badge> : "1"}</td>
+                <td className={td}>{a.completed_at ? fmtDate(a.completed_at, lang) : <Badge>{tr("open")}</Badge>}</td>
                 <td className={td}>
                   {!a.completed_at && (
-                    <Button variant="ghost" className="px-2 py-1 text-red-700" onClick={() => run(() => api(`/admin/assignments/${a.id}/`, { method: "DELETE" }), "Removed.")}>
-                      Remove
+                    <Button variant="ghost" className="px-2 py-1 text-red-700" onClick={() => run(() => api(`/admin/assignments/${a.id}/`, { method: "DELETE" }), tr("Removed."))}>
+                      {tr("Remove")}
                     </Button>
                   )}
                 </td>

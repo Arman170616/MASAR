@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Alert, Badge, Button, Card } from "@/components/ui";
 import { api, download } from "@/lib/api";
-import { fmtDate, PageTitle, useApi } from "@/lib/admin";
+import { fmtDate, PageTitle, useApi, useTr } from "@/lib/admin";
+import { useI18n } from "@/lib/i18n";
 
 type Stats = {
   participants: { A: number; B: number };
@@ -29,6 +30,8 @@ type Study = {
 };
 
 export default function Dashboard() {
+  const tr = useTr();
+  const { lang } = useI18n();
   const stats = useApi<Stats>("/admin/stats/");
   const study = useApi<Study>("/admin/study/");
   const [err, setErr] = useState("");
@@ -44,7 +47,7 @@ export default function Dashboard() {
 
   const s = stats.data;
   const st = study.data;
-  const tiles = s
+  const tiles: [string, number][] = s
     ? [
         ["Group A", s.participants.A],
         ["Group B", s.participants.B],
@@ -62,12 +65,12 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageTitle title="Dashboard" />
+      <PageTitle title={tr("Dashboard")} />
       {(stats.error || err) && <Alert>{stats.error || err}</Alert>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {tiles.map(([label, value]) => (
-          <Card key={label as string} className="p-4">
-            <div className="text-xs text-muted">{label}</div>
+          <Card key={label} className="p-4">
+            <div className="text-xs text-muted">{tr(label)}</div>
             <div className="text-2xl font-semibold">{value}</div>
           </Card>
         ))}
@@ -76,34 +79,42 @@ export default function Dashboard() {
       {st && (
         <Card className="space-y-3">
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold">Study freeze</h2>
-            {st.frozen ? <Badge tone="amber">Frozen {fmtDate(st.frozen_at)}</Badge> : <Badge>Not frozen</Badge>}
+            <h2 className="text-lg font-semibold">{tr("Study freeze")}</h2>
+            {st.frozen ? <Badge tone="amber">{tr("Frozen {date}", { date: fmtDate(st.frozen_at, lang) })}</Badge> : <Badge>{tr("Not frozen")}</Badge>}
           </div>
           <p className="text-sm text-muted">
-            Once the study starts, lock the prompt, model version, taxonomy and job profiles. Any change after that breaks the
-            comparison between participants. While frozen, taxonomy and job edits are blocked and CVs are only processed if the
-            model and prompt still match the frozen values. Also tag the repository in Git at the same moment.
+            {tr(
+              "Once the study starts, lock the prompt, model version, taxonomy and job profiles. Any change after that breaks the comparison between participants. While frozen, taxonomy and job edits are blocked and CVs are only processed if the model and prompt still match the frozen values. Also tag the repository in Git at the same moment.",
+            )}
           </p>
           <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-            <dt className="text-muted">Model (current)</dt>
-            <dd className="font-mono">{st.current_model}</dd>
-            <dt className="text-muted">Prompt version / hash</dt>
-            <dd className="font-mono">
+            <dt className="text-muted">{tr("Model (current)")}</dt>
+            <dd className="font-mono" dir="ltr">
+              {st.current_model}
+            </dd>
+            <dt className="text-muted">{tr("Prompt version / hash")}</dt>
+            <dd className="font-mono" dir="ltr">
               {st.prompt_version} · {st.current_prompt_hash.slice(0, 12)}
             </dd>
             {st.frozen && (
               <>
-                <dt className="text-muted">Frozen model / hash</dt>
-                <dd className="font-mono">
+                <dt className="text-muted">{tr("Frozen model / hash")}</dt>
+                <dd className="font-mono" dir="ltr">
                   {st.frozen_model} · {st.frozen_prompt_hash.slice(0, 12)}
                 </dd>
               </>
             )}
-            <dt className="text-muted">Refusal fallback model</dt>
-            <dd>{st.fallback_enabled ? <Badge tone="amber">on: set ANTHROPIC_FALLBACK=0 before the study</Badge> : <Badge tone="green">off</Badge>}</dd>
-            <dt className="text-muted">Adjudication threshold</dt>
+            <dt className="text-muted">{tr("Refusal fallback model")}</dt>
+            <dd>
+              {st.fallback_enabled ? (
+                <Badge tone="amber">{tr("on: set ANTHROPIC_FALLBACK=0 before the study")}</Badge>
+              ) : (
+                <Badge tone="green">{tr("off")}</Badge>
+              )}
+            </dd>
+            <dt className="text-muted">{tr("Adjudication threshold")}</dt>
             <dd className="flex items-center gap-2">
-              rating gap ≥
+              {tr("rating gap ≥")}
               <select
                 className="rounded border border-line px-2 py-1"
                 value={st.disagreement_threshold}
@@ -116,24 +127,24 @@ export default function Dashboard() {
             </dd>
           </dl>
           {st.frozen ? (
-            <Button variant="danger" onClick={() => confirm("Unfreeze the study? Only do this before data collection starts.") && studyAction({ action: "unfreeze" })}>
-              Unfreeze
+            <Button variant="danger" onClick={() => confirm(tr("Unfreeze the study? Only do this before data collection starts.")) && studyAction({ action: "unfreeze" })}>
+              {tr("Unfreeze")}
             </Button>
           ) : (
-            <Button onClick={() => confirm("Freeze prompt, model, taxonomy and job profiles now?") && studyAction({ action: "freeze" })}>
-              Freeze study
+            <Button onClick={() => confirm(tr("Freeze prompt, model, taxonomy and job profiles now?")) && studyAction({ action: "freeze" })}>
+              {tr("Freeze study")}
             </Button>
           )}
         </Card>
       )}
 
       <Card className="space-y-3">
-        <h2 className="text-lg font-semibold">Research export (CSV)</h2>
-        <p className="text-sm text-muted">Participants appear by code only. Every export is written to the audit log.</p>
+        <h2 className="text-lg font-semibold">{tr("Research export (CSV)")}</h2>
+        <p className="text-sm text-muted">{tr("Participants appear by code only. Every export is written to the audit log.")}</p>
         <div className="flex flex-wrap gap-2">
           {["participants", "extractions", "matches", "ratings"].map((k) => (
             <Button key={k} variant="secondary" onClick={() => download(`/admin/export/${k}.csv`, `masar-${k}.csv`).catch((e) => setErr(e.message))}>
-              ⬇ {k}.csv
+              <span dir="ltr">⬇ {k}.csv</span>
             </Button>
           ))}
         </div>
