@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Masar — User Guide</title>
+<style>
+  @font-face { font-family: "Guide"; src: url("../backend/core/static/fonts/NotoSans-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Guide"; src: url("../backend/core/static/fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+  @font-face { font-family: "GuideAr"; src: url("../backend/core/static/fonts/NotoNaskhArabic-Regular.ttf"); }
+  @page {
+    size: A4; margin: 20mm 18mm 20mm 18mm;
+    @top-left { content: "Masar · User Guide"; font: 8.5pt "Guide"; color: #7a8494; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8.5pt "Guide"; color: #7a8494; }
+  }
+  @page :first { @top-left { content: none; } }
+  body { font-family: "Guide", "GuideAr", sans-serif; font-size: 10.5pt; line-height: 1.55; color: #1d2430; }
+  h1 { font-size: 28pt; margin: 0 0 4mm; color: #0f6e6e; }
+  h2 { font-size: 16pt; color: #0f6e6e; border-bottom: 2px solid #0f6e6e; padding-bottom: 2mm; margin: 0 0 4mm; page-break-before: always; }
+  h3 { font-size: 12pt; margin: 6mm 0 2mm; page-break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  .lead { font-size: 12.5pt; color: #4a5462; }
+  .cover { padding-top: 40mm; }
+  .cover .meta { margin-top: 12mm; color: #5a6472; font-size: 10pt; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 5mm; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #d8dee6; padding: 2mm 2.5mm; text-align: left; vertical-align: top; }
+  th { background: #eef3f4; font-weight: 700; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0 0 4mm; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 0 0 2.5mm 10mm; page-break-inside: avoid; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0.3mm; width: 6.5mm; height: 6.5mm; border-radius: 50%;
+    background: #0f6e6e; color: white; font-weight: 700; font-size: 8.5pt; text-align: center; line-height: 6.5mm; }
+  ul { margin: 0 0 3mm; padding-left: 5mm; }
+  .note, .warn { border-left: 4px solid #0f6e6e; background: #e9f3f2; padding: 2.5mm 4mm; margin: 3mm 0 4mm; page-break-inside: avoid; }
+  .warn { border-color: #c47f00; background: #fdf4e3; }
+  .ui { font-weight: 700; color: #0b5252; }
+  code { font-family: "Menlo", monospace; font-size: 8.8pt; background: #f1f4f6; padding: 0.3mm 1.2mm; border-radius: 1mm; }
+  pre { font-family: "Menlo", monospace; font-size: 8.5pt; background: #f1f4f6; padding: 3mm; border-radius: 2mm; white-space: pre-wrap; page-break-inside: avoid; }
+  .flow { display: flex; flex-wrap: wrap; gap: 2mm; margin: 3mm 0 5mm; }
+  .flow span { border: 1px solid #0f6e6e; border-radius: 2mm; padding: 1.5mm 3mm; font-size: 9pt; background: #fff; }
+  .flow span.key { background: #0f6e6e; color: white; }
+  .flow b { color: #0f6e6e; align-self: center; }
+  .toc li { margin-bottom: 1mm; }
+  .ar { font-family: "GuideAr", "Guide"; direction: rtl; unicode-bidi: embed; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1>Masar · مسار</h1>
+  <p class="lead">User guide: how to run the Masar study platform step by step, for the research team, the expert raters and the participants.</p>
+  <div class="flow">
+    <span>Upload CV</span><b>→</b><span>Extract text</span><b>→</b><span class="key">Anonymise</span><b>→</b><span>Extract skills (AI)</span><b>→</b>
+    <span>Normalise</span><b>→</b><span>Match</span><b>→</b><span>Gap report</span><b>→</b><span>Outputs</span>
+  </div>
+  <p>Every CV is anonymised before any AI sees it. Participants are identified only by their invite code.</p>
+  <h3>Contents</h3>
+  <ol class="toc">
+    <li>Who uses Masar</li>
+    <li>Start the system</li>
+    <li>Admin: prepare the study (before data collection)</li>
+    <li>Admin: run the study</li>
+    <li>Admin: expert blind audit</li>
+    <li>Admin: exports, audit log and data care</li>
+    <li>Participant guide</li>
+    <li>Expert guide</li>
+    <li>End of study</li>
+    <li>Troubleshooting</li>
+  </ol>
+  <div class="meta">Masar platform · Next.js frontend · Django REST API · SQLite · Claude API</div>
+</section>
+
+<h2>1. Who uses Masar</h2>
+<table>
+  <tr><th style="width:22%">Role</th><th style="width:26%">Signs in at</th><th>What they do</th></tr>
+  <tr><td><b>Admin / researcher</b></td><td><code>/staff</code> with username and password</td><td>Prepares job profiles and the skill taxonomy, creates invite codes, runs CV processing, assigns experts, exports research data.</td></tr>
+  <tr><td><b>Expert rater</b></td><td><code>/staff</code> with username and password</td><td>Rates assigned CVs blind: picks the skills present and rates the match to each target job from 1 to 5. Never sees AI output.</td></tr>
+  <tr><td><b>Participant</b></td><td>Home page <code>/</code> with a one-time invite code</td><td>Gives consent, chooses 1–2 target jobs, uploads a CV and reads the skills-gap report.</td></tr>
+</table>
+<div class="note">There is no public sign-up. Participants can only enter with an invite code created by an admin. Expert and admin accounts are created by an admin.</div>
+
+<h3>Language</h3>
+<p>Participant and expert screens work in Arabic (right-to-left) and English. Use the <span class="ui">العربية / English</span> button at the top right. Admin screens are in English. The PDF report is available in both languages.</p>
+
+<h2>2. Start the system</h2>
+<p>This section is for the developer who runs the platform. Full details are in <code>README.md</code>.</p>
+<h3>First-time set-up</h3>
+<ol class="steps">
+  <li>Install Python 3.12+, Node.js 20+, and on macOS: <code>brew install pango tesseract tesseract-lang</code>.</li>
+  <li>Backend: <pre>cd backend
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env        # fill in the three keys (see README)
+python manage.py migrate
+python manage.py seed_study  # draft taxonomy + 30 job profiles
+python manage.py create_staff admin --role admin</pre></li>
+  <li>Frontend: <pre>cd frontend
+npm install</pre></li>
+</ol>
+<h3>Every day</h3>
+<ol class="steps">
+  <li>Terminal 1: <code>cd backend &amp;&amp; source .venv/bin/activate &amp;&amp; python manage.py runserver 127.0.0.1:8000</code></li>
+  <li>Terminal 2: <code>cd frontend &amp;&amp; npm run dev</code></li>
+  <li>Open <b>http://localhost:3000</b> in the browser.</li>
+</ol>
+<div class="warn">Keep <code>backend/.env</code> private. It holds the Claude API key and the key that encrypts CV files. If the encryption key is lost, the stored CV files cannot be opened.</div>
+
+<h2>3. Admin: prepare the study</h2>
+<p>Do these steps before the first participant signs in. Sign in at <code>/staff</code>; you land on the <span class="ui">Dashboard</span>. The left menu opens every admin screen.</p>
+
+<h3>3.1 Skill taxonomy</h3>
+<ol class="steps">
+  <li>Open <span class="ui">Skill taxonomy</span>. The system starts with 151 draft skills.</li>
+  <li>Review each skill: English name, Arabic name, synonyms (comma-separated) and category. Click <span class="ui">Edit</span> to change, <span class="ui">+ New skill</span> to add.</li>
+  <li>Grow the list to about 300 skills. Good synonyms matter: they let the system match the different words CVs use for the same skill (for example <i>Excel, spreadsheets, إكسل</i>).</li>
+</ol>
+
+<h3>3.2 Job profiles</h3>
+<ol class="steps">
+  <li>Open <span class="ui">Job profiles</span>. There are 30 draft profiles; a yellow notice shows how many still have a <i>DRAFT</i> source.</li>
+  <li>For each job click <span class="ui">Edit</span>: check the English and Arabic titles, the sector, and set the <b>Source</b> to the real job ad or occupational standard.</li>
+  <li>Add 10–15 skills from the taxonomy and give each a weight: <b>1</b> useful, <b>2</b> important, <b>3</b> essential.</li>
+  <li>Click <span class="ui">Save</span>.</li>
+</ol>
+<div class="note">The match score for a job is the share of its weighted skills found in the CV: <b>Score = 100 × (sum of weights of skills found) ÷ (sum of all weights)</b>. Weights directly change the scores, so agree them with the research team.</div>
+
+<h3>3.3 Expert accounts</h3>
+<ol class="steps">
+  <li>Open <span class="ui">Experts &amp; audit</span>.</li>
+  <li>Under <span class="ui">Experts</span>, enter a username and a password of 10+ characters, then click <span class="ui">Add expert</span>. Repeat for all 15 experts.</li>
+  <li>Send each expert their username and password privately.</li>
+</ol>
+
+<h3>3.4 Internal pilot</h3>
+<ol class="steps">
+  <li>Run 20 test CVs through the system (create a few test invite codes, see 4.1).</li>
+  <li>Have two of the team rate them as experts (see section 5).</li>
+  <li>The developer runs <code>python manage.py accuracy_report</code>. The target is F1 ≥ 0.70; if lower, improve the taxonomy synonyms or the prompt.</li>
+  <li>The developer runs <code>python manage.py test_anonymiser &lt;folder of 50 CVs&gt;</code>. Every CV must show <i>ok</i>.</li>
+  <li>Delete the test participants afterwards (<span class="ui">Participants</span> → <span class="ui">Delete</span>).</li>
+</ol>
+
+<h3>3.5 Freeze the study</h3>
+<p>Once the pilot is done and before real data collection starts:</p>
+<ol class="steps">
+  <li>Ask the developer to set <code>ANTHROPIC_FALLBACK=0</code> in <code>backend/.env</code> and restart the backend. This makes sure every CV is processed by the same AI model.</li>
+  <li>On the <span class="ui">Dashboard</span>, check that <i>Refusal fallback model</i> shows <b>off</b>.</li>
+  <li>Click <span class="ui">Freeze study</span> and confirm. The prompt, model version, taxonomy and job profiles are now locked; edits to taxonomy and jobs are refused.</li>
+  <li>The developer tags the code in Git at the same moment, for example <code>git tag study-freeze-v1</code>.</li>
+</ol>
+<div class="warn">Changing the prompt, model, taxonomy or job profiles after the study starts breaks the comparison between participants. Only unfreeze before data collection.</div>
+
+<h2>4. Admin: run the study</h2>
+
+<h3>4.1 Create invite codes</h3>
+<ol class="steps">
+  <li>Open <span class="ui">Participants</span>.</li>
+  <li>Under <span class="ui">Create invite codes</span>, enter how many codes, choose the group: <b>A</b> (report shown at once) or <b>B</b> (report shown from a release date). For group B, set the <b>Report release</b> date.</li>
+  <li>Click <span class="ui">Create codes</span>. The new codes appear in a box (for example <code>MS-7K2QPA</code>).</li>
+  <li>Copy the codes into the offline code-to-name list kept by Research Assistant 1. <b>Never type participant names into Masar.</b></li>
+  <li>Give each participant their code.</li>
+</ol>
+
+<h3>4.2 Report release date for group B</h3>
+<ol class="steps">
+  <li>On <span class="ui">Participants</span>, use <span class="ui">Report release date for a whole group</span>: pick group B, pick the date, click <span class="ui">Apply to group B</span>.</li>
+  <li>To change one participant only, edit the date in their row of the table.</li>
+</ol>
+<p>Until that date, group B participants see “Your report will be available on [date]”.</p>
+
+<h3>4.3 CV processing</h3>
+<p>When a participant uploads a CV, it is processed automatically in the background, usually in under a minute. To watch or repeat processing:</p>
+<ol class="steps">
+  <li>Open <span class="ui">CVs &amp; batch runs</span>. The table shows each CV with its status: <i>queued</i>, <i>processing</i>, <i>done</i> or <i>error</i>.</li>
+  <li>To process many CVs at once, choose the group and <i>Not yet processed or failed</i>, then click <span class="ui">Start batch</span>. A progress bar shows done / failed / total.</li>
+  <li>Use <i>All (re-run everything)</i> only before the freeze; AI results can differ slightly between runs, so each study CV should be processed once.</li>
+</ol>
+
+<h3>4.4 Check a CV</h3>
+<ol class="steps">
+  <li>In the CV table click <span class="ui">Details</span>.</li>
+  <li>The left panel shows the <b>anonymised text</b>: exactly what the AI saw, with <code>[NAME]</code>, <code>[PHONE]</code>, <code>[EMAIL]</code>, <code>[REDACTED]</code> in place of personal data. The line above it lists what was removed.</li>
+  <li>The right side shows the match score per target job, the priority and missing skills, and every skill the AI found with its evidence sentence and confidence.</li>
+  <li><span class="ui">Re-run pipeline</span> processes this CV again (for example after an error).</li>
+  <li><span class="ui">⬇ Original CV</span> downloads the original uploaded file. It contains the participant's name and contact details; every download is written to the audit log. Use it only when needed.</li>
+</ol>
+
+<h3>4.5 Unmatched skills</h3>
+<p>Sometimes the AI finds a skill that is not in the taxonomy. These appear in <span class="ui">Unmatched skills</span>.</p>
+<ol class="steps">
+  <li>Read the skill name and the evidence sentence.</li>
+  <li>Choose the matching taxonomy skill and click <span class="ui">Map + add synonym</span> (future CVs then match automatically) or <span class="ui">Map only</span>. If it is not a real skill, click <span class="ui">Dismiss</span>.</li>
+  <li>Re-run that CV so its match score includes the mapped skill.</li>
+</ol>
+<div class="note">After the freeze, adding synonyms is blocked. Review unmatched skills carefully during the pilot.</div>
+
+<h2>5. Admin: expert blind audit</h2>
+<p>Each CV is rated independently by two experts. If they disagree strongly, a third expert adjudicates.</p>
+
+<h3>5.1 Assign CVs (round 1)</h3>
+<ol class="steps">
+  <li>Open <span class="ui">Experts &amp; audit</span>.</li>
+  <li>Under <span class="ui">Assign CVs for blind rating</span>, choose an expert and tick the CVs. Each CV shows how many experts it already has; aim for <b>2</b>.</li>
+  <li>Click <span class="ui">Assign</span>. Repeat with a second expert for the same CVs.</li>
+</ol>
+
+<h3>5.2 Disagreements and adjudication (round 2)</h3>
+<ol class="steps">
+  <li>When both experts have submitted, pairs whose match ratings differ by the threshold or more (default 2 points) appear under <span class="ui">Disagreements</span>, with both ratings and their skill agreement.</li>
+  <li>Choose a third expert (the list leaves out the two original raters) and click <span class="ui">Assign</span>.</li>
+  <li>The threshold can be changed on the <span class="ui">Dashboard</span> (<i>Adjudication threshold</i>).</li>
+</ol>
+
+<h3>5.3 Track progress</h3>
+<p>The <span class="ui">All assignments</span> table shows every assignment and whether it is completed. Open assignments can be removed with <span class="ui">Remove</span>.</p>
+
+<h2>6. Admin: exports, audit log and data care</h2>
+<h3>6.1 Research export</h3>
+<ol class="steps">
+  <li>On the <span class="ui">Dashboard</span>, under <span class="ui">Research export (CSV)</span>, click the file you need.</li>
+</ol>
+<table>
+  <tr><th style="width:22%">File</th><th>Contents</th></tr>
+  <tr><td>participants.csv</td><td>Code, group, consent time, release date, gender, field, qualification, target job IDs. No names.</td></tr>
+  <tr><td>extractions.csv</td><td>Every skill the AI found per CV: taxonomy skill, model wording, confidence, match method, model version, evidence.</td></tr>
+  <tr><td>matches.csv</td><td>Score per CV and target job, found / missing / priority skill IDs, model version, prompt hash.</td></tr>
+  <tr><td>ratings.csv</td><td>Expert ratings: expert ID, CV, job, round, match rating 1–5, skills picked.</td></tr>
+</table>
+<p>The files open in Excel with Arabic text shown correctly.</p>
+
+<h3>6.2 Audit log</h3>
+<p><span class="ui">Audit log</span> lists every admin action, sign-in, export, CV view, original-CV download and expert submission, with user and time. Entries cannot be edited.</p>
+
+<h3>6.3 Backups (developer)</h3>
+<ul>
+  <li>Daily: <code>python manage.py backup_data</code> (schedule with cron). Backups are encrypted and the last 14 are kept.</li>
+  <li>Restore (server stopped): <code>python manage.py restore_backup &lt;file&gt; --confirm RESTORE</code>. Test a restore once before go-live.</li>
+</ul>
+
+<h2>7. Participant guide</h2>
+<p>Give this section to participants, or explain it when handing out invite codes. Arabic is the default language; the <span class="ui">English</span> button switches language.</p>
+<ol class="steps">
+  <li><b>Sign in.</b> Open the Masar address, type your invite code (for example <code>MS-7K2QPA</code>) and press <span class="ui">Sign in</span>.</li>
+  <li><b>Consent.</b> Read how your data is protected. Optionally give your gender, field of study and highest qualification. Tick <i>I have read the above and agree to take part</i> and press <span class="ui">Continue</span>.</li>
+  <li><b>Choose target jobs.</b> Search or scroll, tap one or two jobs you would like to apply for, then press <span class="ui">Continue</span>.</li>
+  <li><b>Upload your CV.</b> Choose a PDF or Word (.docx) file, in Arabic or English, up to 10 MB, and press <span class="ui">Upload and analyse</span>.</li>
+  <li><b>Wait about a minute.</b> The screen shows each step: reading the CV, removing personal details, finding skills, matching.</li>
+  <li><b>Read your report.</b> For each job you see your match score, your top 3 priorities, the skills found in your CV and the skills to develop. Press <span class="ui">Download PDF</span> to keep a copy.</li>
+</ol>
+<div class="note">Group B participants see “Your report will be available on [date]”. Sign in again with the same code on or after that date.</div>
+<p>To try a different CV, press <span class="ui">Upload a new CV</span> on the report page. If a CV cannot be read (for example a blurry scan), the screen asks for another file.</p>
+
+<h2>8. Expert guide</h2>
+<p>You rate CVs on your own judgement. You will never see the AI's results, and you see only anonymised CV text.</p>
+<ol class="steps">
+  <li><b>Sign in</b> at the Masar address → <span class="ui">Researcher or expert? Sign in here</span>, with the username and password you received.</li>
+  <li>Your list shows each assigned CV by participant code, marked <b>Rating</b> (round 1) or <b>Adjudication</b> (round 2), and <b>Open</b> or <b>Done</b>.</li>
+  <li><b>Open a CV.</b> The anonymised CV text is on the left. Personal details appear as <code>[NAME]</code>, <code>[PHONE]</code> and similar.</li>
+  <li><b>Pick the skills.</b> In <i>Skills present in this CV</i>, type to search the taxonomy (Arabic or English) and click each skill the CV gives clear evidence for. Click a selected skill to remove it.</li>
+  <li><b>Rate each target job</b> from 1 (very poor match) to 5 (excellent match).</li>
+  <li>Press <span class="ui">Submit rating</span>. You can open the CV again and resubmit to correct it.</li>
+</ol>
+<h3>Adjudication (round 2)</h3>
+<p>If you are asked to adjudicate, the page also shows the two round-1 ratings (as Expert 1 and Expert 2) for reference. Make your own final judgement of skills and ratings, then submit.</p>
+
+<h2>9. End of study</h2>
+<ol class="steps">
+  <li>Download all four research CSV files from the <span class="ui">Dashboard</span> and store them as agreed in the ethics approval.</li>
+  <li>Make a final backup: <code>python manage.py backup_data</code>.</li>
+  <li>Delete all participant data and CV files: <code>python manage.py delete_study_data --confirm DELETE</code> (add <code>--keep-experts</code> to keep expert accounts).</li>
+  <li>Destroy the offline code-to-name list according to the ethics approval.</li>
+</ol>
+<div class="warn">Deletion cannot be undone. Check the exports open correctly before running it.</div>
+
+<h2>10. Troubleshooting</h2>
+<table>
+  <tr><th style="width:36%">Problem</th><th>What to do</th></tr>
+  <tr><td>Participant: “Invalid invite code”</td><td>Check the code for typos (letters O/I/L and digits 0/1 are never used). Check the code exists in <span class="ui">Participants</span>.</td></tr>
+  <tr><td>Sign-in blocked for a minute</td><td>Too many attempts from one device (limit 10 per minute). Wait one minute.</td></tr>
+  <tr><td>CV stays <i>queued</i></td><td>The backend was probably restarted. Run a batch with <i>Not yet processed or failed</i>.</td></tr>
+  <tr><td>CV status <i>error</i></td><td>Open <span class="ui">Details</span> to read the error. Scanned CVs need Tesseract with Arabic (<code>tesseract-lang</code>). Then <span class="ui">Re-run pipeline</span>.</td></tr>
+  <tr><td>“Study is frozen” when editing</td><td>Expected after the freeze. Taxonomy and job edits are locked to protect the comparison.</td></tr>
+  <tr><td>“Study is frozen on model …”</td><td>The model or prompt changed after the freeze. Restore the frozen settings in <code>backend/.env</code>.</td></tr>
+  <tr><td>PDF download fails on macOS</td><td>Start the backend with <code>python manage.py runserver</code> (it sets the library path for PDF rendering) and make sure <code>pango</code> is installed.</td></tr>
+  <tr><td>Report shows a lock and date</td><td>The participant is in group B and the release date has not come yet. Change it in <span class="ui">Participants</span> if needed.</td></tr>
+</table>
+
+</body>
+</html>
